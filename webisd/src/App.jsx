@@ -93,27 +93,31 @@ function App() {
 
         {/* Sidebar (Controls) */}
         <aside style={{
-          width: '320px',
+          width: '400px',
           borderRight: '1px solid var(--border-subtle)',
           backgroundColor: 'var(--bg-panel)',
           overflowY: 'auto',
-          padding: 'var(--space-md)'
+          padding: 'var(--space-lg)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-xl)'
         }}>
-          <div style={{ marginBottom: 'var(--space-lg)' }}>
+          <div>
             <h2 style={{
               fontSize: '0.875rem',
               textTransform: 'uppercase',
               letterSpacing: '0.05em',
-              color: 'var(--text-secondary)',
+              color: 'var(--accent-primary)',
               marginBottom: 'var(--space-md)',
               display: 'flex',
               alignItems: 'center',
-              gap: 'var(--space-sm)'
+              gap: 'var(--space-sm)',
+              fontWeight: 600
             }}>
-              <Speaker size={16} /> Driver Parameters
+              <Speaker size={18} /> Driver Parameters
             </h2>
 
-            <div className="input-group" style={{ marginBottom: 'var(--space-sm)' }}>
+            <div className="input-group" style={{ marginBottom: 'var(--space-lg)' }}>
               <label className="input-label">Model Name</label>
               <input
                 type="text"
@@ -121,19 +125,20 @@ function App() {
                 className="input-field"
                 value={driver.name}
                 onChange={handleDriverChange}
+                style={{ fontSize: '1rem', fontWeight: 500 }}
               />
             </div>
 
             {/* General / Fundamental */}
-            <div style={{ marginBottom: 'var(--space-md)' }}>
-              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 'var(--space-xs)', textTransform: 'uppercase' }}>Fundamental</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+            <div style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
+              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 'var(--space-xs)' }}>Fundamental</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
                 <div className="input-group">
-                  <label className="input-label">Fs (Hz)</label>
+                  <label className="input-label">Fs <span style={{ opacity: 0.5 }}>(Hz)</span></label>
                   <input type="number" name="fs" className="input-field" value={driver.fs} onChange={handleDriverChange} />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Vas (L)</label>
+                  <label className="input-label">Vas <span style={{ opacity: 0.5 }}>(L)</span></label>
                   <input type="number" name="vas" className="input-field" value={driver.vas} onChange={handleDriverChange} />
                 </div>
                 <div className="input-group">
@@ -149,57 +154,57 @@ function App() {
                   <input type="number" name="qms" className="input-field" value={driver.qms || ''} onChange={handleDriverChange} step="0.01" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Znom (Ω)</label>
+                  <label className="input-label">Znom <span style={{ opacity: 0.5 }}>(Ω)</span></label>
                   <input type="number" name="znom" className="input-field" value={driver.znom || ''} onChange={handleDriverChange} />
                 </div>
               </div>
             </div>
 
             {/* Electromechanical */}
-            <div style={{ marginBottom: 'var(--space-md)' }}>
-              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 'var(--space-xs)', textTransform: 'uppercase' }}>Electromechanical</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+            <div style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
+              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 'var(--space-xs)' }}>Electromechanical</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
                 <div className="input-group">
-                  <label className="input-label">Re (Ω)</label>
+                  <label className="input-label">Re <span style={{ opacity: 0.5 }}>(Ω)</span></label>
                   <input type="number" name="re" className="input-field" value={driver.re || ''} onChange={handleDriverChange} step="0.1" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Le (mH)</label>
+                  <label className="input-label">Le <span style={{ opacity: 0.5 }}>(mH)</span></label>
                   <input type="number" name="le" className="input-field" value={driver.le || ''} onChange={handleDriverChange} step="0.1" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Bl (Tm)</label>
+                  <label className="input-label">Bl <span style={{ opacity: 0.5 }}>(Tm)</span></label>
                   <input type="number" name="bl" className="input-field" value={driver.bl || ''} onChange={handleDriverChange} step="0.1" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Mms (g)</label>
+                  <label className="input-label">Mms <span style={{ opacity: 0.5 }}>(g)</span></label>
                   <input type="number" name="mms" className="input-field" value={driver.mms || ''} onChange={handleDriverChange} step="0.1" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Cms (mm/N)</label>
+                  <label className="input-label">Cms <span style={{ opacity: 0.5 }}>(mm/N)</span></label>
                   <input type="number" name="cms" className="input-field" value={driver.cms || ''} onChange={handleDriverChange} step="0.01" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Rms (kg/s)</label>
+                  <label className="input-label">Rms <span style={{ opacity: 0.5 }}>(kg/s)</span></label>
                   <input type="number" name="rms" className="input-field" value={driver.rms || ''} onChange={handleDriverChange} step="0.1" />
                 </div>
               </div>
             </div>
 
             {/* Physical */}
-            <div style={{ marginBottom: 'var(--space-md)' }}>
-              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 'var(--space-xs)', textTransform: 'uppercase' }}>Physical</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+            <div style={{ padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
+              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 'var(--space-xs)' }}>Physical</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
                 <div className="input-group">
-                  <label className="input-label">Sd (cm²)</label>
+                  <label className="input-label">Sd <span style={{ opacity: 0.5 }}>(cm²)</span></label>
                   <input type="number" name="sd" className="input-field" value={driver.sd || ''} onChange={handleDriverChange} />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Xmax (mm)</label>
+                  <label className="input-label">Xmax <span style={{ opacity: 0.5 }}>(mm)</span></label>
                   <input type="number" name="xmax" className="input-field" value={driver.xmax || ''} onChange={handleDriverChange} step="0.1" />
                 </div>
                 <div className="input-group">
-                  <label className="input-label">Pe (W)</label>
+                  <label className="input-label">Pe <span style={{ opacity: 0.5 }}>(W)</span></label>
                   <input type="number" name="pe" className="input-field" value={driver.pe || ''} onChange={handleDriverChange} />
                 </div>
               </div>
@@ -211,52 +216,59 @@ function App() {
               fontSize: '0.875rem',
               textTransform: 'uppercase',
               letterSpacing: '0.05em',
-              color: 'var(--text-secondary)',
+              color: 'var(--accent-primary)',
               marginBottom: 'var(--space-md)',
               display: 'flex',
               alignItems: 'center',
-              gap: 'var(--space-sm)'
+              gap: 'var(--space-sm)',
+              fontWeight: 600
             }}>
-              <Box size={16} /> Box Design
+              <Box size={18} /> Box Design
             </h2>
 
-            <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
-              <label className="input-label">Type</label>
-              <select name="type" className="input-field" value={box.type} onChange={handleBoxChange}>
-                <option value="closed">Closed (Sealed)</option>
-                <option value="vented">Vented (Ported)</option>
-              </select>
-            </div>
-
-            <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
-              <label className="input-label">Volume (Liters)</label>
-              <input type="number" name="volume" className="input-field" value={box.volume} onChange={handleBoxChange} />
-              <input
-                type="range"
-                name="volume"
-                min="1"
-                max="200"
-                value={box.volume}
-                onChange={handleBoxChange}
-                style={{ marginTop: 'var(--space-xs)' }}
-              />
-            </div>
-
-            {box.type === 'vented' && (
+            <div style={{ padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
               <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
-                <label className="input-label">Tuning Freq (Hz)</label>
-                <input type="number" name="tuning" className="input-field" value={box.tuning} onChange={handleBoxChange} />
-                <input
-                  type="range"
-                  name="tuning"
-                  min="10"
-                  max="100"
-                  value={box.tuning}
-                  onChange={handleBoxChange}
-                  style={{ marginTop: 'var(--space-xs)' }}
-                />
+                <label className="input-label">Type</label>
+                <select name="type" className="input-field" value={box.type} onChange={handleBoxChange}>
+                  <option value="closed">Closed (Sealed)</option>
+                  <option value="vented">Vented (Ported)</option>
+                </select>
               </div>
-            )}
+
+              <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
+                <label className="input-label">Volume (Liters)</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+                  <input type="number" name="volume" className="input-field" value={box.volume} onChange={handleBoxChange} style={{ width: '80px' }} />
+                  <input
+                    type="range"
+                    name="volume"
+                    min="1"
+                    max="200"
+                    value={box.volume}
+                    onChange={handleBoxChange}
+                    style={{ flex: 1 }}
+                  />
+                </div>
+              </div>
+
+              {box.type === 'vented' && (
+                <div className="input-group">
+                  <label className="input-label">Tuning Freq (Hz)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+                    <input type="number" name="tuning" className="input-field" value={box.tuning} onChange={handleBoxChange} style={{ width: '80px' }} />
+                    <input
+                      type="range"
+                      name="tuning"
+                      min="10"
+                      max="100"
+                      value={box.tuning}
+                      onChange={handleBoxChange}
+                      style={{ flex: 1 }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </aside>
 
