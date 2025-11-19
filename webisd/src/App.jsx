@@ -1,8 +1,44 @@
 import React, { useState, useMemo } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
-import { Settings, Speaker, Activity, Box } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import { Settings, Speaker, Activity, Box, ChevronDown, ChevronRight, Maximize2, Info, Zap, Sliders } from 'lucide-react';
 import { DEFAULT_DRIVER } from './engine/driver';
 import { calculateClosedBoxResponse, calculateVentedBoxResponse } from './engine/acoustics';
+
+// Collapsible Section Component
+const Section = ({ title, icon: Icon, children, defaultOpen = false }) => {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+  return (
+    <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 'var(--space-md)' }}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: 'var(--space-md)',
+          background: 'transparent',
+          border: 'none',
+          color: 'var(--text-primary)',
+          cursor: 'pointer',
+          borderBottom: isOpen ? '1px solid var(--border-subtle)' : 'none'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+          <Icon size={16} color="var(--accent-primary)" />
+          <span style={{ fontSize: '0.8rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{title}</span>
+        </div>
+        {isOpen ? <ChevronDown size={16} color="var(--text-secondary)" /> : <ChevronRight size={16} color="var(--text-secondary)" />}
+      </button>
+
+      {isOpen && (
+        <div style={{ padding: 'var(--space-md)', backgroundColor: 'rgba(0,0,0,0.2)' }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+};
 
 function App() {
   // State
@@ -32,19 +68,20 @@ function App() {
   };
 
   // Calculation
-  const graphData = useMemo(() => {
+  const { data: graphData, stats } = useMemo(() => {
     const data = [];
-    // Generate log-spaced frequencies from 10Hz to 1000Hz
-    // 100 points
     const startFreq = 10;
     const endFreq = 1000;
-    const points = 100;
+    const points = 200; // Higher resolution
+
+    let maxDb = -Infinity;
+    let f3 = null;
+    let lastDb = -Infinity;
 
     for (let i = 0; i < points; i++) {
-      // Logarithmic scale: f = start * (end/start)^(i/points)
       const f = startFreq * Math.pow(endFreq / startFreq, i / (points - 1));
-
       let db = 0;
+
       if (box.type === 'closed') {
         db = calculateClosedBoxResponse(f, {
           fs: driver.fs,
@@ -63,28 +100,57 @@ function App() {
         });
       }
 
+      // Track stats
+      if (db > maxDb) maxDb = db;
+
+      // Rough F3 approximation
+      if (lastDb > -3 && db <= -3) {
+        f3 = f;
+      }
+      lastDb = db;
+
       data.push({
         f: parseFloat(f.toFixed(1)),
         db: parseFloat(db.toFixed(2))
       });
     }
-    return data;
+
+    return {
+      data,
+      stats: {
+        f3: f3 ? f3.toFixed(1) : 'N/A',
+        peak: maxDb.toFixed(1)
+      }
+    };
   }, [driver, box]);
 
   return (
     <div className="app-container" style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
       <header style={{
-        height: '60px',
+        height: '56px',
         borderBottom: '1px solid var(--border-subtle)',
         display: 'flex',
         alignItems: 'center',
-        padding: '0 var(--space-md)',
-        backgroundColor: 'var(--bg-panel)'
+        justifyContent: 'space-between',
+        padding: '0 var(--space-lg)',
+        backgroundColor: 'var(--bg-panel)',
+        zIndex: 10
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
-          <Activity size={24} color="var(--accent-primary)" />
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.02em' }}>WebISD</h1>
+          <div style={{
+            width: '32px', height: '32px',
+            background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-hover))',
+            borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: '0 0 10px var(--accent-glow)'
+          }}>
+            <Activity size={20} color="white" />
+          </div>
+          <h1 style={{ fontSize: '1.1rem', fontWeight: 700, letterSpacing: '-0.02em' }}>WebISD <span style={{ opacity: 0.4, fontWeight: 400 }}>Pro</span></h1>
+        </div>
+
+        <div style={{ display: 'flex', gap: 'var(--space-md)' }}>
+          <button className="btn" style={{ color: 'var(--text-secondary)' }}><Settings size={18} /></button>
         </div>
       </header>
 
@@ -93,152 +159,104 @@ function App() {
 
         {/* Sidebar (Controls) */}
         <aside style={{
-          width: '400px',
+          width: '380px',
           borderRight: '1px solid var(--border-subtle)',
           backgroundColor: 'var(--bg-panel)',
           overflowY: 'auto',
-          padding: 'var(--space-lg)',
           display: 'flex',
           flexDirection: 'column',
-          gap: 'var(--space-xl)'
         }}>
-          <div>
-            <h2 style={{
-              fontSize: '0.875rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              color: 'var(--accent-primary)',
-              marginBottom: 'var(--space-md)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-sm)',
-              fontWeight: 600
-            }}>
-              <Speaker size={18} /> Driver Parameters
-            </h2>
+          <div style={{ padding: 'var(--space-lg)' }}>
 
-            <div className="input-group" style={{ marginBottom: 'var(--space-lg)' }}>
-              <label className="input-label">Model Name</label>
-              <input
-                type="text"
-                name="name"
-                className="input-field"
-                value={driver.name}
-                onChange={handleDriverChange}
-                style={{ fontSize: '1rem', fontWeight: 500 }}
-              />
-            </div>
-
-            {/* General / Fundamental */}
-            <div style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
-              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 'var(--space-xs)' }}>Fundamental</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
-                <div className="input-group">
-                  <label className="input-label">Fs <span style={{ opacity: 0.5 }}>(Hz)</span></label>
-                  <input type="number" name="fs" className="input-field" value={driver.fs} onChange={handleDriverChange} />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Vas <span style={{ opacity: 0.5 }}>(L)</span></label>
-                  <input type="number" name="vas" className="input-field" value={driver.vas} onChange={handleDriverChange} />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Qts</label>
-                  <input type="number" name="qts" className="input-field" value={driver.qts} onChange={handleDriverChange} step="0.01" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Qes</label>
-                  <input type="number" name="qes" className="input-field" value={driver.qes || ''} onChange={handleDriverChange} step="0.01" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Qms</label>
-                  <input type="number" name="qms" className="input-field" value={driver.qms || ''} onChange={handleDriverChange} step="0.01" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Znom <span style={{ opacity: 0.5 }}>(Ω)</span></label>
-                  <input type="number" name="znom" className="input-field" value={driver.znom || ''} onChange={handleDriverChange} />
-                </div>
-              </div>
-            </div>
-
-            {/* Electromechanical */}
-            <div style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
-              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 'var(--space-xs)' }}>Electromechanical</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
-                <div className="input-group">
-                  <label className="input-label">Re <span style={{ opacity: 0.5 }}>(Ω)</span></label>
-                  <input type="number" name="re" className="input-field" value={driver.re || ''} onChange={handleDriverChange} step="0.1" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Le <span style={{ opacity: 0.5 }}>(mH)</span></label>
-                  <input type="number" name="le" className="input-field" value={driver.le || ''} onChange={handleDriverChange} step="0.1" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Bl <span style={{ opacity: 0.5 }}>(Tm)</span></label>
-                  <input type="number" name="bl" className="input-field" value={driver.bl || ''} onChange={handleDriverChange} step="0.1" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Mms <span style={{ opacity: 0.5 }}>(g)</span></label>
-                  <input type="number" name="mms" className="input-field" value={driver.mms || ''} onChange={handleDriverChange} step="0.1" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Cms <span style={{ opacity: 0.5 }}>(mm/N)</span></label>
-                  <input type="number" name="cms" className="input-field" value={driver.cms || ''} onChange={handleDriverChange} step="0.01" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Rms <span style={{ opacity: 0.5 }}>(kg/s)</span></label>
-                  <input type="number" name="rms" className="input-field" value={driver.rms || ''} onChange={handleDriverChange} step="0.1" />
-                </div>
-              </div>
-            </div>
-
-            {/* Physical */}
-            <div style={{ padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
-              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-md)', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-subtle)', paddingBottom: 'var(--space-xs)' }}>Physical</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
-                <div className="input-group">
-                  <label className="input-label">Sd <span style={{ opacity: 0.5 }}>(cm²)</span></label>
-                  <input type="number" name="sd" className="input-field" value={driver.sd || ''} onChange={handleDriverChange} />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Xmax <span style={{ opacity: 0.5 }}>(mm)</span></label>
-                  <input type="number" name="xmax" className="input-field" value={driver.xmax || ''} onChange={handleDriverChange} step="0.1" />
-                </div>
-                <div className="input-group">
-                  <label className="input-label">Pe <span style={{ opacity: 0.5 }}>(W)</span></label>
-                  <input type="number" name="pe" className="input-field" value={driver.pe || ''} onChange={handleDriverChange} />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h2 style={{
-              fontSize: '0.875rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              color: 'var(--accent-primary)',
-              marginBottom: 'var(--space-md)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-sm)',
-              fontWeight: 600
-            }}>
-              <Box size={18} /> Box Design
-            </h2>
-
-            <div style={{ padding: 'var(--space-md)', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-md)' }}>
-              <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
-                <label className="input-label">Type</label>
-                <select name="type" className="input-field" value={box.type} onChange={handleBoxChange}>
-                  <option value="closed">Closed (Sealed)</option>
-                  <option value="vented">Vented (Ported)</option>
-                </select>
+            {/* Driver Section */}
+            <div style={{ marginBottom: 'var(--space-xl)' }}>
+              <div className="section-header">
+                <Speaker size={14} /> Driver Configuration
               </div>
 
               <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
-                <label className="input-label">Volume (Liters)</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
-                  <input type="number" name="volume" className="input-field" value={box.volume} onChange={handleBoxChange} style={{ width: '80px' }} />
+                <label className="input-label">Model Name</label>
+                <input
+                  type="text"
+                  name="name"
+                  className="input-field"
+                  value={driver.name}
+                  onChange={handleDriverChange}
+                  style={{ fontWeight: 600, color: 'var(--accent-primary)' }}
+                />
+              </div>
+
+              <Section title="Thiele/Small Parameters" icon={Sliders} defaultOpen={true}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                  <div className="input-group">
+                    <label className="input-label">Fs <span style={{ opacity: 0.5 }}>(Hz)</span></label>
+                    <input type="number" name="fs" className="input-field" value={driver.fs} onChange={handleDriverChange} />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Vas <span style={{ opacity: 0.5 }}>(L)</span></label>
+                    <input type="number" name="vas" className="input-field" value={driver.vas} onChange={handleDriverChange} />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Qts</label>
+                    <input type="number" name="qts" className="input-field" value={driver.qts} onChange={handleDriverChange} step="0.01" />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Qes</label>
+                    <input type="number" name="qes" className="input-field" value={driver.qes || ''} onChange={handleDriverChange} step="0.01" />
+                  </div>
+                </div>
+              </Section>
+
+              <Section title="Advanced Parameters" icon={Zap}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                  <div className="input-group">
+                    <label className="input-label">Qms</label>
+                    <input type="number" name="qms" className="input-field" value={driver.qms || ''} onChange={handleDriverChange} step="0.01" />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Znom <span style={{ opacity: 0.5 }}>(Ω)</span></label>
+                    <input type="number" name="znom" className="input-field" value={driver.znom || ''} onChange={handleDriverChange} />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Re <span style={{ opacity: 0.5 }}>(Ω)</span></label>
+                    <input type="number" name="re" className="input-field" value={driver.re || ''} onChange={handleDriverChange} step="0.1" />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Sd <span style={{ opacity: 0.5 }}>(cm²)</span></label>
+                    <input type="number" name="sd" className="input-field" value={driver.sd || ''} onChange={handleDriverChange} />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Xmax <span style={{ opacity: 0.5 }}>(mm)</span></label>
+                    <input type="number" name="xmax" className="input-field" value={driver.xmax || ''} onChange={handleDriverChange} step="0.1" />
+                  </div>
+                  <div className="input-group">
+                    <label className="input-label">Pe <span style={{ opacity: 0.5 }}>(W)</span></label>
+                    <input type="number" name="pe" className="input-field" value={driver.pe || ''} onChange={handleDriverChange} />
+                  </div>
+                </div>
+              </Section>
+            </div>
+
+            {/* Box Section */}
+            <div>
+              <div className="section-header">
+                <Box size={14} /> Enclosure Design
+              </div>
+
+              <div className="card">
+                <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
+                  <label className="input-label">Enclosure Type</label>
+                  <select name="type" className="input-field" value={box.type} onChange={handleBoxChange}>
+                    <option value="closed">Closed (Sealed)</option>
+                    <option value="vented">Vented (Ported)</option>
+                  </select>
+                </div>
+
+                <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <label className="input-label">Volume</label>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{box.volume} L</span>
+                  </div>
                   <input
                     type="range"
                     name="volume"
@@ -246,16 +264,15 @@ function App() {
                     max="200"
                     value={box.volume}
                     onChange={handleBoxChange}
-                    style={{ flex: 1 }}
                   />
                 </div>
-              </div>
 
-              {box.type === 'vented' && (
-                <div className="input-group">
-                  <label className="input-label">Tuning Freq (Hz)</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
-                    <input type="number" name="tuning" className="input-field" value={box.tuning} onChange={handleBoxChange} style={{ width: '80px' }} />
+                {box.type === 'vented' && (
+                  <div className="input-group">
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <label className="input-label">Tuning Frequency</label>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{box.tuning} Hz</span>
+                    </div>
                     <input
                       type="range"
                       name="tuning"
@@ -263,24 +280,50 @@ function App() {
                       max="100"
                       value={box.tuning}
                       onChange={handleBoxChange}
-                      style={{ flex: 1 }}
                     />
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
+
           </div>
         </aside>
 
         {/* Graph Area */}
-        <section style={{ flex: 1, padding: 'var(--space-md)', display: 'flex', flexDirection: 'column' }}>
-          <div className="glass-panel" style={{ flex: 1, borderRadius: 'var(--radius-lg)', padding: 'var(--space-md)', display: 'flex', flexDirection: 'column' }}>
-            <h3 style={{ marginBottom: 'var(--space-md)', color: 'var(--text-secondary)' }}>Transfer Function Magnitude</h3>
+        <section style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative' }}>
 
-            <div style={{ flex: 1, minHeight: 0 }}>
+          {/* Graph Toolbar */}
+          <div style={{
+            height: '48px',
+            borderBottom: '1px solid var(--border-subtle)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 var(--space-md)',
+            backgroundColor: 'rgba(0,0,0,0.2)'
+          }}>
+            <div style={{ display: 'flex', gap: 'var(--space-md)' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>TRANSFER FUNCTION MAGNITUDE</span>
+            </div>
+            <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+              <button className="btn" style={{ padding: '4px 8px', fontSize: '0.75rem', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
+                <Maximize2 size={14} style={{ marginRight: 6 }} /> Fullscreen
+              </button>
+            </div>
+          </div>
+
+          {/* Chart Container */}
+          <div style={{ flex: 1, padding: 'var(--space-md)', position: 'relative' }}>
+            <div className="glass-panel" style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)', padding: 'var(--space-md) var(--space-md) 0 var(--space-md)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={graphData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+                <AreaChart data={graphData} margin={{ top: 20, right: 30, bottom: 20, left: 10 }}>
+                  <defs>
+                    <linearGradient id="colorDb" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--accent-primary)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="var(--accent-primary)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                   <XAxis
                     dataKey="f"
                     type="number"
@@ -290,30 +333,70 @@ function App() {
                     stroke="var(--text-muted)"
                     tickFormatter={(tick) => tick}
                     ticks={[10, 20, 50, 100, 200, 500, 1000]}
+                    tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                    tickLine={false}
+                    axisLine={false}
+                    dy={10}
                   />
                   <YAxis
                     domain={[-24, 6]}
                     stroke="var(--text-muted)"
-                    label={{ value: 'dB', angle: -90, position: 'insideLeft', fill: 'var(--text-muted)' }}
+                    label={{ value: 'dB', angle: -90, position: 'insideLeft', fill: 'var(--text-muted)', style: { textAnchor: 'middle', fontSize: 11 } }}
+                    tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                    tickLine={false}
+                    axisLine={false}
+                    dx={-10}
                   />
                   <Tooltip
-                    contentStyle={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                    itemStyle={{ color: 'var(--text-primary)' }}
-                    labelFormatter={(f) => `${f} Hz`}
-                    formatter={(value) => [`${value} dB`, 'Magnitude']}
+                    contentStyle={{
+                      backgroundColor: 'rgba(9, 9, 11, 0.95)',
+                      borderColor: 'var(--border-subtle)',
+                      borderRadius: '8px',
+                      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
+                      color: 'var(--text-primary)',
+                      fontSize: '0.8rem'
+                    }}
+                    itemStyle={{ color: 'var(--accent-primary)' }}
+                    labelFormatter={(f) => <span style={{ color: 'var(--text-secondary)', fontFamily: 'JetBrains Mono' }}>{f} Hz</span>}
+                    formatter={(value) => [<span style={{ fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'JetBrains Mono' }}>{value} dB</span>, 'Magnitude']}
+                    cursor={{ stroke: 'var(--text-muted)', strokeWidth: 1, strokeDasharray: '4 4' }}
                   />
-                  <ReferenceLine y={-3} stroke="var(--text-secondary)" strokeDasharray="3 3" />
-                  <Line
+                  <ReferenceLine y={-3} stroke="var(--text-muted)" strokeDasharray="3 3" strokeOpacity={0.5} label={{ position: 'right', value: '-3dB', fill: 'var(--text-muted)', fontSize: 10 }} />
+                  <ReferenceLine y={0} stroke="var(--text-primary)" strokeOpacity={0.2} />
+
+                  <Area
                     type="monotone"
                     dataKey="db"
                     stroke="var(--accent-primary)"
+                    strokeWidth={2}
                     dot={false}
-                    strokeWidth={3}
-                    activeDot={{ r: 6, fill: 'var(--accent-primary)', stroke: 'var(--bg-app)', strokeWidth: 2 }}
+                    activeDot={{ r: 6, fill: 'var(--accent-primary)', stroke: 'var(--bg-app)', strokeWidth: 3 }}
+                    style={{ filter: 'drop-shadow(0 0 8px var(--accent-glow))' }}
+                    fill="url(#colorDb)"
+                    fillOpacity={1}
                   />
-                </LineChart>
+                </AreaChart>
               </ResponsiveContainer>
             </div>
+
+            {/* Quick Stats Overlay */}
+            <div style={{
+              position: 'absolute',
+              top: 'var(--space-lg)',
+              right: 'var(--space-lg)',
+              display: 'flex',
+              gap: 'var(--space-md)'
+            }}>
+              <div className="glass-panel" style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>F3</span>
+                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'JetBrains Mono' }}>{stats.f3} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Hz</span></span>
+              </div>
+              <div className="glass-panel" style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Peak</span>
+                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{stats.peak} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>dB</span></span>
+              </div>
+            </div>
+
           </div>
         </section>
 
