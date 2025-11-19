@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
-import { Settings, Speaker, Activity, Box, ChevronDown, ChevronRight, Maximize2, Info, Zap, Sliders } from 'lucide-react';
+import { Settings, Speaker, Activity, Box, ChevronDown, ChevronRight, Maximize2, Info, Zap, Sliders, Save, FolderOpen, Trash2, Plus } from 'lucide-react';
 import { DEFAULT_DRIVER } from './engine/driver';
 import { calculateClosedBoxResponse, calculateVentedBoxResponse } from './engine/acoustics';
+import { getSavedDrivers, saveDriverToStorage, deleteDriverFromStorage } from './engine/storage';
 
 // Collapsible Section Component
 const Section = ({ title, icon: Icon, children, defaultOpen = false }) => {
@@ -49,6 +50,14 @@ function App() {
     tuning: 40,     // Hz (for vented)
     ql: 7           // Leakage loss
   });
+  const [savedDrivers, setSavedDrivers] = useState([]);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
+  const [showLoadDialog, setShowLoadDialog] = useState(false);
+
+  // Load saved drivers on mount
+  useEffect(() => {
+    setSavedDrivers(getSavedDrivers());
+  }, []);
 
   // Handlers
   const handleDriverChange = (e) => {
@@ -65,6 +74,26 @@ function App() {
       ...prev,
       [name]: name === 'type' ? value : parseFloat(value) || 0
     }));
+  };
+
+  const handleSaveDriver = () => {
+    const updated = saveDriverToStorage(driver);
+    setSavedDrivers(updated);
+    setShowSaveDialog(false);
+  };
+
+  const handleLoadDriver = (savedDriver) => {
+    setDriver(savedDriver);
+    setShowLoadDialog(false);
+  };
+
+  const handleDeleteDriver = (name) => {
+    const updated = deleteDriverFromStorage(name);
+    setSavedDrivers(updated);
+  };
+
+  const handleNewDriver = () => {
+    setDriver({ ...DEFAULT_DRIVER, name: 'New Driver ' + new Date().getTime() });
   };
 
   // Calculation
@@ -149,7 +178,46 @@ function App() {
           <h1 style={{ fontSize: '1.1rem', fontWeight: 700, letterSpacing: '-0.02em' }}>WebISD <span style={{ opacity: 0.4, fontWeight: 400 }}>Pro</span></h1>
         </div>
 
-        <div style={{ display: 'flex', gap: 'var(--space-md)' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+          <button
+            className="btn"
+            onClick={handleNewDriver}
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-xs)'
+            }}
+          >
+            <Plus size={16} /> New
+          </button>
+          <button
+            className="btn btn-primary"
+            onClick={() => setShowSaveDialog(true)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-xs)'
+            }}
+          >
+            <Save size={16} /> Save
+          </button>
+          <button
+            className="btn"
+            onClick={() => setShowLoadDialog(true)}
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 'var(--space-xs)'
+            }}
+          >
+            <FolderOpen size={16} /> Load
+          </button>
           <button className="btn" style={{ color: 'var(--text-secondary)' }}><Settings size={18} /></button>
         </div>
       </header>
@@ -170,8 +238,8 @@ function App() {
 
             {/* Driver Section */}
             <div style={{ marginBottom: 'var(--space-xl)' }}>
-              <div className="section-header">
-                <Speaker size={14} /> Driver Configuration
+              <div className="section-header" style={{ color: 'var(--accent-purple)' }}>
+                <Speaker size={14} style={{ color: 'var(--accent-purple)' }} /> Driver Configuration
               </div>
 
               <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
@@ -239,8 +307,8 @@ function App() {
 
             {/* Box Section */}
             <div>
-              <div className="section-header">
-                <Box size={14} /> Enclosure Design
+              <div className="section-header" style={{ color: 'var(--accent-orange)' }}>
+                <Box size={14} style={{ color: 'var(--accent-orange)' }} /> Enclosure Design
               </div>
 
               <div className="card">
@@ -387,13 +455,13 @@ function App() {
               display: 'flex',
               gap: 'var(--space-md)'
             }}>
-              <div className="glass-panel" style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div className="glass-panel" style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', borderColor: 'rgba(168, 85, 247, 0.3)' }}>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>F3</span>
-                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'JetBrains Mono' }}>{stats.f3} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Hz</span></span>
+                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-purple)', fontFamily: 'JetBrains Mono' }}>{stats.f3} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Hz</span></span>
               </div>
-              <div className="glass-panel" style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div className="glass-panel" style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', alignItems: 'center', borderColor: 'rgba(16, 185, 129, 0.3)' }}>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>Peak</span>
-                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{stats.peak} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>dB</span></span>
+                <span style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--accent-green)', fontFamily: 'JetBrains Mono' }}>{stats.peak} <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>dB</span></span>
               </div>
             </div>
 
@@ -401,6 +469,168 @@ function App() {
         </section>
 
       </main>
+
+      {/* Save Dialog */}
+      {showSaveDialog && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }} onClick={() => setShowSaveDialog(false)}>
+          <div className="glass-panel" style={{
+            width: '400px',
+            padding: 'var(--space-xl)',
+            borderRadius: 'var(--radius-lg)'
+          }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 'var(--space-md)', color: 'var(--text-primary)' }}>
+              Save Driver Configuration
+            </h2>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-lg)' }}>
+              This will save <strong style={{ color: 'var(--accent-primary)' }}>{driver.name}</strong> to your browser's local storage.
+            </p>
+            <div style={{ display: 'flex', gap: 'var(--space-md)', justifyContent: 'flex-end' }}>
+              <button
+                className="btn"
+                onClick={() => setShowSaveDialog(false)}
+                style={{
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                Cancel
+              </button>
+              <button className="btn btn-primary" onClick={handleSaveDriver}>
+                <Save size={16} style={{ marginRight: 6 }} /> Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Load Dialog */}
+      {showLoadDialog && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.7)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }} onClick={() => setShowLoadDialog(false)}>
+          <div className="glass-panel" style={{
+            width: '500px',
+            maxHeight: '600px',
+            padding: 'var(--space-xl)',
+            borderRadius: 'var(--radius-lg)',
+            display: 'flex',
+            flexDirection: 'column'
+          }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 'var(--space-md)', color: 'var(--text-primary)' }}>
+              Load Driver Configuration
+            </h2>
+
+            {savedDrivers.length === 0 ? (
+              <div style={{
+                padding: 'var(--space-xl)',
+                textAlign: 'center',
+                color: 'var(--text-secondary)',
+                fontSize: '0.875rem'
+              }}>
+                <Speaker size={48} style={{ opacity: 0.3, margin: '0 auto var(--space-md)' }} />
+                <p>No saved drivers yet.</p>
+                <p style={{ marginTop: 'var(--space-xs)' }}>Configure a driver and click Save to get started.</p>
+              </div>
+            ) : (
+              <div style={{
+                flex: 1,
+                overflowY: 'auto',
+                marginBottom: 'var(--space-lg)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-sm)'
+              }}>
+                {savedDrivers.map((savedDriver, idx) => (
+                  <div
+                    key={idx}
+                    className="card"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent-primary)'}
+                    onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+                  >
+                    <div onClick={() => handleLoadDriver(savedDriver)} style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
+                        {savedDriver.name}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontFamily: 'JetBrains Mono' }}>
+                        Fs: {savedDriver.fs}Hz • Qts: {savedDriver.qts} • Vas: {savedDriver.vas}L
+                      </div>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteDriver(savedDriver.name);
+                      }}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        padding: 'var(--space-sm)',
+                        borderRadius: 'var(--radius-sm)',
+                        transition: 'all var(--transition-fast)'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = '#ef4444';
+                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--text-muted)';
+                        e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 'var(--space-md)', justifyContent: 'flex-end' }}>
+              <button
+                className="btn"
+                onClick={() => setShowLoadDialog(false)}
+                style={{
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)'
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
