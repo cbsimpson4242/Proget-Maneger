@@ -124,18 +124,84 @@ function App() {
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
-              <div className="input-group">
-                <label className="input-label">Fs (Hz)</label>
-                <input type="number" name="fs" className="input-field" value={driver.fs} onChange={handleDriverChange} />
+            {/* General / Fundamental */}
+            <div style={{ marginBottom: 'var(--space-md)' }}>
+              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 'var(--space-xs)', textTransform: 'uppercase' }}>Fundamental</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+                <div className="input-group">
+                  <label className="input-label">Fs (Hz)</label>
+                  <input type="number" name="fs" className="input-field" value={driver.fs} onChange={handleDriverChange} />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Vas (L)</label>
+                  <input type="number" name="vas" className="input-field" value={driver.vas} onChange={handleDriverChange} />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Qts</label>
+                  <input type="number" name="qts" className="input-field" value={driver.qts} onChange={handleDriverChange} step="0.01" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Qes</label>
+                  <input type="number" name="qes" className="input-field" value={driver.qes || ''} onChange={handleDriverChange} step="0.01" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Qms</label>
+                  <input type="number" name="qms" className="input-field" value={driver.qms || ''} onChange={handleDriverChange} step="0.01" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Znom (Ω)</label>
+                  <input type="number" name="znom" className="input-field" value={driver.znom || ''} onChange={handleDriverChange} />
+                </div>
               </div>
-              <div className="input-group">
-                <label className="input-label">Qts</label>
-                <input type="number" name="qts" className="input-field" value={driver.qts} onChange={handleDriverChange} step="0.01" />
+            </div>
+
+            {/* Electromechanical */}
+            <div style={{ marginBottom: 'var(--space-md)' }}>
+              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 'var(--space-xs)', textTransform: 'uppercase' }}>Electromechanical</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+                <div className="input-group">
+                  <label className="input-label">Re (Ω)</label>
+                  <input type="number" name="re" className="input-field" value={driver.re || ''} onChange={handleDriverChange} step="0.1" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Le (mH)</label>
+                  <input type="number" name="le" className="input-field" value={driver.le || ''} onChange={handleDriverChange} step="0.1" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Bl (Tm)</label>
+                  <input type="number" name="bl" className="input-field" value={driver.bl || ''} onChange={handleDriverChange} step="0.1" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Mms (g)</label>
+                  <input type="number" name="mms" className="input-field" value={driver.mms || ''} onChange={handleDriverChange} step="0.1" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Cms (mm/N)</label>
+                  <input type="number" name="cms" className="input-field" value={driver.cms || ''} onChange={handleDriverChange} step="0.01" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Rms (kg/s)</label>
+                  <input type="number" name="rms" className="input-field" value={driver.rms || ''} onChange={handleDriverChange} step="0.1" />
+                </div>
               </div>
-              <div className="input-group">
-                <label className="input-label">Vas (L)</label>
-                <input type="number" name="vas" className="input-field" value={driver.vas} onChange={handleDriverChange} />
+            </div>
+
+            {/* Physical */}
+            <div style={{ marginBottom: 'var(--space-md)' }}>
+              <h3 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: 'var(--space-xs)', textTransform: 'uppercase' }}>Physical</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+                <div className="input-group">
+                  <label className="input-label">Sd (cm²)</label>
+                  <input type="number" name="sd" className="input-field" value={driver.sd || ''} onChange={handleDriverChange} />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Xmax (mm)</label>
+                  <input type="number" name="xmax" className="input-field" value={driver.xmax || ''} onChange={handleDriverChange} step="0.1" />
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Pe (W)</label>
+                  <input type="number" name="pe" className="input-field" value={driver.pe || ''} onChange={handleDriverChange} />
+                </div>
               </div>
             </div>
           </div>
