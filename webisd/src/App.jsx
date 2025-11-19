@@ -4,6 +4,7 @@ import { Settings, Speaker, Activity, Box, ChevronDown, ChevronRight, Maximize2,
 import { DEFAULT_DRIVER } from './engine/driver';
 import { calculateClosedBoxResponse, calculateVentedBoxResponse } from './engine/acoustics';
 import { getSavedDrivers, saveDriverToStorage, deleteDriverFromStorage } from './engine/storage';
+import { DeleteConfirmDialog, SettingsDialog } from './dialogs';
 
 // Collapsible Section Component
 const Section = ({ title, icon: Icon, children, defaultOpen = false }) => {
@@ -45,14 +46,19 @@ function App() {
   // State
   const [driver, setDriver] = useState(DEFAULT_DRIVER);
   const [box, setBox] = useState({
-    type: 'vented', // 'closed' or 'vented'
-    volume: 50,     // Liters
-    tuning: 40,     // Hz (for vented)
-    ql: 7           // Leakage loss
+    type: 'vented',        // 'closed' or 'vented'
+    enclosureShape: 'box', // 'box' or 'cylinder'
+    volume: 50,            // Liters
+    tuning: 40,            // Hz (for vented)
+    portShape: 'rectangle',// 'rectangle' or 'cylinder'
+    ql: 7                  // Leakage loss
   });
   const [savedDrivers, setSavedDrivers] = useState([]);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [showLoadDialog, setShowLoadDialog] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [driverToDelete, setDriverToDelete] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
 
   // Load saved drivers on mount
   useEffect(() => {
@@ -88,8 +94,17 @@ function App() {
   };
 
   const handleDeleteDriver = (name) => {
-    const updated = deleteDriverFromStorage(name);
-    setSavedDrivers(updated);
+    setDriverToDelete(name);
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDeleteDriver = () => {
+    if (driverToDelete) {
+      const updated = deleteDriverFromStorage(driverToDelete);
+      setSavedDrivers(updated);
+      setDriverToDelete(null);
+    }
+    setShowDeleteConfirm(false);
   };
 
   const handleNewDriver = () => {
@@ -218,7 +233,7 @@ function App() {
           >
             <FolderOpen size={16} /> Load
           </button>
-          <button className="btn" style={{ color: 'var(--text-secondary)' }}><Settings size={18} /></button>
+          <button className="btn" onClick={() => setShowSettings(true)} style={{ color: 'var(--text-secondary)' }}><Settings size={18} /></button>
         </div>
       </header>
 
@@ -321,6 +336,14 @@ function App() {
                 </div>
 
                 <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
+                  <label className="input-label">Enclosure Shape</label>
+                  <select name="enclosureShape" className="input-field" value={box.enclosureShape} onChange={handleBoxChange}>
+                    <option value="box">Box (Rectangular)</option>
+                    <option value="cylinder">Cylinder</option>
+                  </select>
+                </div>
+
+                <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <label className="input-label">Volume</label>
                     <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{box.volume} L</span>
@@ -336,20 +359,30 @@ function App() {
                 </div>
 
                 {box.type === 'vented' && (
-                  <div className="input-group">
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <label className="input-label">Tuning Frequency</label>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{box.tuning} Hz</span>
+                  <>
+                    <div className="input-group" style={{ marginBottom: 'var(--space-md)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <label className="input-label">Tuning Frequency</label>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', fontFamily: 'JetBrains Mono' }}>{box.tuning} Hz</span>
+                      </div>
+                      <input
+                        type="range"
+                        name="tuning"
+                        min="10"
+                        max="100"
+                        value={box.tuning}
+                        onChange={handleBoxChange}
+                      />
                     </div>
-                    <input
-                      type="range"
-                      name="tuning"
-                      min="10"
-                      max="100"
-                      value={box.tuning}
-                      onChange={handleBoxChange}
-                    />
-                  </div>
+
+                    <div className="input-group">
+                      <label className="input-label">Port Shape</label>
+                      <select name="portShape" className="input-field" value={box.portShape} onChange={handleBoxChange}>
+                        <option value="rectangle">Rectangle</option>
+                        <option value="cylinder">Cylinder</option>
+                      </select>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -631,6 +664,21 @@ function App() {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeleteConfirmDialog
+        show={showDeleteConfirm}
+        driverName={driverToDelete}
+        onConfirm={confirmDeleteDriver}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
+
+      {/* Settings Dialog */}
+      <SettingsDialog
+        show={showSettings}
+        savedDriversCount={savedDrivers.length}
+        onClose={() => setShowSettings(false)}
+      />
     </div>
   );
 }
